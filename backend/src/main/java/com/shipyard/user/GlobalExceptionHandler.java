@@ -25,6 +25,27 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.badRequest().body(new ApiError(message));
 	}
 
+	@ExceptionHandler(InvalidCredentialsException.class)
+	public ResponseEntity<ApiError> handleInvalidCredentials(
+			InvalidCredentialsException exception) {
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(LoginRateLimitExceededException.class)
+	public ResponseEntity<ApiError> handleLoginRateLimitExceeded(
+			LoginRateLimitExceededException exception) {
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(AuthenticatedUserNotFoundException.class)
+	public ResponseEntity<ApiError> handleAuthenticatedUserNotFound(
+			AuthenticatedUserNotFoundException exception) {
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+				.body(new ApiError(exception.getMessage()));
+	}
+
 	public record ApiError(String message) {
 	}
 }

@@ -31,6 +31,10 @@ public class JwtService {
 		this.expirationMs = expirationMs;
 	}
 
+	public long getExpirationMs() {
+		return expirationMs;
+	}
+
 	public String generateToken(UUID userId) {
 		Instant issuedAt = Instant.now();
 		Instant expiration = issuedAt.plusMillis(expirationMs);
