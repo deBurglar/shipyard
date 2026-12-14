@@ -18,3 +18,26 @@
 - `WorkspaceService.removeWorkspaceMember()` is transactional.
 
 No other blocking security or correctness issues were identified in the reviewed implementation.
+
+## Transfer Workspace Ownership Security Review — 2026-12-15
+
+**Scope:** Read-only review of ownership transfer, related workspace leave/removal operations, exception handling, and their integration and transaction tests.
+
+### Findings
+
+| # | Severity | File | Lines | Vulnerability | Confidence |
+|---|----------|------|-------|---------------|------------|
+| 1 | ⚪ LOW | `backend/src/test/java/com/shipyard/workspace/WorkspaceControllerIntegrationTests.java`; `backend/src/test/java/com/shipyard/workspace/WorkspaceServiceTransactionTests.java` | 692-861; 140-164 | No test runs competing ownership transfers, leave operations, or member removal concurrently. Existing transfer integration tests are sequential, and the rollback test does not run competing transactions. | 10/10 |
+
+### Positive findings
+
+- `WorkspaceService.transferWorkspaceOwnership()` acquires a pessimistic workspace write lock before reading membership roles. Only an OWNER may proceed; self-transfer is rejected, and missing workspaces or target memberships follow the expected 404 handling.
+- Both role changes are made to managed memberships in one transactional service method. `WorkspaceMembership.changeRole()` rejects null roles, and the rollback test verifies both original roles through JDBC after a forced post-flush failure.
+- The requester becomes ADMIN and the target becomes OWNER. An existing OWNER target is permitted and remains OWNER.
+- Transfer, leave, and member removal acquire the same workspace write lock, serializing these operations for a workspace.
+- The controller validates the request and returns no entities. Tests cover success and persisted role state for MEMBER, ADMIN, and OWNER targets; authorization denials; self-transfer; missing workspace/member; authentication; and invalid or missing target IDs.
+- Exception responses use the established API error handling; no internal exception details or sensitive user data are exposed by the transfer response.
+
+**Verdict:** APPROVE. No blocking security or correctness issue was found. The LOW finding is a concurrency-test coverage gap; the implementation uses shared pessimistic locking, but competing operations are not directly tested.
+
+The ownership-transfer integration cases are `ownerTransfersOwnershipToMember()`, `ownerTransfersOwnershipToAdmin()`, `ownerTransfersOwnershipToAnotherOwner()`, `adminCannotTransferOwnership()`, `memberCannotTransferOwnership()`, `nonMemberCannotTransferOwnership()`, `ownerCannotTransferOwnershipToThemselves()`, `transferOwnershipToMissingWorkspaceReturnsNotFound()`, `transferOwnershipToMissingMemberReturnsNotFound()`, `unauthenticatedRequestCannotTransferOwnership()`, `invalidTargetUserIdIsRejected()`, and `missingTargetUserIdIsRejected()`. The rollback case is `ownershipTransferRollsBackWhenFailureOccursAfterRoleChangesAreFlushed()`.
