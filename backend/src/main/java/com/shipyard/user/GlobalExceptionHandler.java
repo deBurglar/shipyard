@@ -6,6 +6,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.shipyard.workspace.WorkspaceAccessDeniedException;
+import com.shipyard.workspace.WorkspaceNotFoundException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -43,6 +46,19 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiError> handleAuthenticatedUserNotFound(
 			AuthenticatedUserNotFoundException exception) {
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceNotFoundException.class)
+	public ResponseEntity<ApiError> handleWorkspaceNotFound(WorkspaceNotFoundException exception) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceAccessDeniedException.class)
+	public ResponseEntity<ApiError> handleWorkspaceAccessDenied(
+			WorkspaceAccessDeniedException exception) {
+		return ResponseEntity.status(HttpStatus.FORBIDDEN)
 				.body(new ApiError(exception.getMessage()));
 	}
 
