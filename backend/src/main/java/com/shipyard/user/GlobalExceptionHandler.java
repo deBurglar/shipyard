@@ -7,7 +7,12 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.shipyard.workspace.WorkspaceAccessDeniedException;
+import com.shipyard.workspace.WorkspaceMembershipAlreadyExistsException;
+import com.shipyard.workspace.WorkspaceMemberNotFoundException;
 import com.shipyard.workspace.WorkspaceNotFoundException;
+import com.shipyard.workspace.WorkspaceSelfRemovalNotAllowedException;
+import com.shipyard.workspace.WorkspaceSelfOwnershipTransferNotAllowedException;
+import com.shipyard.workspace.SoleWorkspaceOwnerCannotLeaveException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -52,6 +57,44 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(WorkspaceNotFoundException.class)
 	public ResponseEntity<ApiError> handleWorkspaceNotFound(WorkspaceNotFoundException exception) {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceMemberNotFoundException.class)
+	public ResponseEntity<ApiError> handleWorkspaceMemberNotFound(WorkspaceMemberNotFoundException exception) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceSelfRemovalNotAllowedException.class)
+	public ResponseEntity<ApiError> handleWorkspaceSelfRemovalNotAllowed(
+			WorkspaceSelfRemovalNotAllowedException exception) {
+		return ResponseEntity.badRequest().body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceSelfOwnershipTransferNotAllowedException.class)
+	public ResponseEntity<ApiError> handleWorkspaceSelfOwnershipTransferNotAllowed(
+			WorkspaceSelfOwnershipTransferNotAllowedException exception) {
+		return ResponseEntity.badRequest().body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(SoleWorkspaceOwnerCannotLeaveException.class)
+	public ResponseEntity<ApiError> handleSoleWorkspaceOwnerCannotLeave(
+			SoleWorkspaceOwnerCannotLeaveException exception) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(UserNotFoundException.class)
+	public ResponseEntity<ApiError> handleUserNotFound(UserNotFoundException exception) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceMembershipAlreadyExistsException.class)
+	public ResponseEntity<ApiError> handleWorkspaceMembershipAlreadyExists(
+			WorkspaceMembershipAlreadyExistsException exception) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
 				.body(new ApiError(exception.getMessage()));
 	}
 

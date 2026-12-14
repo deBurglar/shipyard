@@ -1,6 +1,7 @@
 package com.shipyard.workspace;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -72,6 +73,10 @@ public class WorkspaceMembership {
 
 	public WorkspaceRole getRole() {
 		return role;
+	}
+
+	public void changeRole(WorkspaceRole role) {
+		this.role = Objects.requireNonNull(role, "role");
 	}
 
 	public Instant getJoinedAt() {
