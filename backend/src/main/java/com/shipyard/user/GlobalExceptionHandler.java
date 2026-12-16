@@ -7,6 +7,12 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.shipyard.workspace.WorkspaceAccessDeniedException;
+import com.shipyard.workspace.WorkspaceInvitationAlreadyAcceptedException;
+import com.shipyard.workspace.WorkspaceInvitationAlreadyPendingException;
+import com.shipyard.workspace.WorkspaceInvitationExpiredException;
+import com.shipyard.workspace.WorkspaceInvitationNotFoundException;
+import com.shipyard.workspace.WorkspaceInvitationRevokedException;
+import com.shipyard.workspace.WorkspaceInviteeAlreadyMemberException;
 import com.shipyard.workspace.WorkspaceMembershipAlreadyExistsException;
 import com.shipyard.workspace.WorkspaceMemberNotFoundException;
 import com.shipyard.workspace.WorkspaceNotFoundException;
@@ -63,6 +69,48 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(WorkspaceMemberNotFoundException.class)
 	public ResponseEntity<ApiError> handleWorkspaceMemberNotFound(WorkspaceMemberNotFoundException exception) {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceInvitationNotFoundException.class)
+	public ResponseEntity<ApiError> handleWorkspaceInvitationNotFound(
+			WorkspaceInvitationNotFoundException exception) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceInvitationAlreadyPendingException.class)
+	public ResponseEntity<ApiError> handleWorkspaceInvitationAlreadyPending(
+			WorkspaceInvitationAlreadyPendingException exception) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceInviteeAlreadyMemberException.class)
+	public ResponseEntity<ApiError> handleWorkspaceInviteeAlreadyMember(
+			WorkspaceInviteeAlreadyMemberException exception) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceInvitationExpiredException.class)
+	public ResponseEntity<ApiError> handleWorkspaceInvitationExpired(
+			WorkspaceInvitationExpiredException exception) {
+		return ResponseEntity.status(HttpStatus.GONE)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceInvitationRevokedException.class)
+	public ResponseEntity<ApiError> handleWorkspaceInvitationRevoked(
+			WorkspaceInvitationRevokedException exception) {
+		return ResponseEntity.status(HttpStatus.GONE)
+				.body(new ApiError(exception.getMessage()));
+	}
+
+	@ExceptionHandler(WorkspaceInvitationAlreadyAcceptedException.class)
+	public ResponseEntity<ApiError> handleWorkspaceInvitationAlreadyAccepted(
+			WorkspaceInvitationAlreadyAcceptedException exception) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
 				.body(new ApiError(exception.getMessage()));
 	}
 

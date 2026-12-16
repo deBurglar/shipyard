@@ -22,9 +22,13 @@ import jakarta.validation.Valid;
 public class WorkspaceController {
 
 	private final WorkspaceService workspaceService;
+	private final WorkspaceInvitationService invitationService;
 
-	public WorkspaceController(WorkspaceService workspaceService) {
+	public WorkspaceController(
+			WorkspaceService workspaceService,
+			WorkspaceInvitationService invitationService) {
 		this.workspaceService = workspaceService;
+		this.invitationService = invitationService;
 	}
 
 	@GetMapping
@@ -93,6 +97,31 @@ public class WorkspaceController {
 				membership.getJoinedAt());
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	@PostMapping("/{workspaceId}/invitations")
+	public ResponseEntity<CreateWorkspaceInvitationResponse> createWorkspaceInvitation(
+			@PathVariable UUID workspaceId,
+			@Valid @RequestBody CreateWorkspaceInvitationRequest request,
+			Authentication authentication) {
+		UUID requesterUserId = (UUID) authentication.getPrincipal();
+		CreateWorkspaceInvitationResponse response = invitationService.createInvitation(
+				workspaceId,
+				requesterUserId,
+				request.email());
+
+		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	@DeleteMapping("/{workspaceId}/invitations/{invitationId}")
+	public ResponseEntity<Void> revokeWorkspaceInvitation(
+			@PathVariable UUID workspaceId,
+			@PathVariable UUID invitationId,
+			Authentication authentication) {
+		UUID requesterUserId = (UUID) authentication.getPrincipal();
+		invitationService.revokeInvitation(workspaceId, requesterUserId, invitationId);
+
+		return ResponseEntity.noContent().build();
 	}
 
 	@DeleteMapping("/{workspaceId}/members/{userId}")

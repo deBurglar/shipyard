@@ -1,5 +1,6 @@
 package com.shipyard.workspace;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,17 +27,23 @@ public class WorkspaceService {
 	private final UserRepository userRepository;
 	private final WorkspaceRepository workspaceRepository;
 	private final WorkspaceMembershipRepository membershipRepository;
+	private final WorkspaceInvitationRepository invitationRepository;
 	private final EntityManager entityManager;
+	private final Clock clock;
 
 	public WorkspaceService(
 			UserRepository userRepository,
 			WorkspaceRepository workspaceRepository,
 			WorkspaceMembershipRepository membershipRepository,
-			EntityManager entityManager) {
+			WorkspaceInvitationRepository invitationRepository,
+			EntityManager entityManager,
+			Clock clock) {
 		this.userRepository = userRepository;
 		this.workspaceRepository = workspaceRepository;
 		this.membershipRepository = membershipRepository;
+		this.invitationRepository = invitationRepository;
 		this.entityManager = entityManager;
+		this.clock = clock;
 	}
 
 	@Transactional
@@ -79,6 +86,8 @@ public class WorkspaceService {
 	public WorkspaceMembership addWorkspaceMember(UUID workspaceId, UUID requesterUserId, String email) {
 		Workspace workspace = workspaceRepository.findById(workspaceId)
 				.orElseThrow(WorkspaceNotFoundException::new);
+		entityManager.lock(workspace, LockModeType.PESSIMISTIC_WRITE);
+
 		WorkspaceMembership requesterMembership = membershipRepository
 				.findByWorkspace_IdAndUser_Id(workspaceId, requesterUserId)
 				.orElseThrow(WorkspaceAccessDeniedException::new);
@@ -93,6 +102,13 @@ public class WorkspaceService {
 
 		if (membershipRepository.existsByWorkspace_IdAndUser_Id(workspaceId, user.getId())) {
 			throw new WorkspaceMembershipAlreadyExistsException();
+		}
+
+		WorkspaceInvitation pendingInvitation = invitationRepository
+				.findPendingByWorkspaceAndInvitee(workspaceId, user.getId())
+				.orElse(null);
+		if (pendingInvitation != null && pendingInvitation.getExpiresAt().isAfter(clock.instant())) {
+			throw new WorkspaceInvitationAlreadyPendingException();
 		}
 
 		WorkspaceMembership membership = new WorkspaceMembership(user, workspace, WorkspaceRole.MEMBER);

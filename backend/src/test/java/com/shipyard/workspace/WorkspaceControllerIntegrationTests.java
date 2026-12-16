@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +53,9 @@ class WorkspaceControllerIntegrationTests {
 
 	@Autowired
 	private WorkspaceMembershipRepository membershipRepository;
+
+	@Autowired
+	private WorkspaceInvitationRepository invitationRepository;
 
 	@Autowired
 	private WorkspaceRepository workspaceRepository;
@@ -393,6 +398,53 @@ class WorkspaceControllerIntegrationTests {
 		addWorkspaceMemberRequest(workspace.getId(), validToken, existingMember.getEmail())
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.message").value("User is already a member of this workspace."));
+	}
+
+	@Test
+	void pendingInvitationReturnsConflictAndRemainsUnchangedWhenAddingMember() throws Exception {
+		Workspace workspace = workspaceService.createWorkspace("Member Add", userId);
+		User invitee = createUser("Invited User");
+		Instant expiresAt = Instant.now().plus(1, ChronoUnit.DAYS);
+		String tokenHash = "pending-token-hash-" + UUID.randomUUID();
+		WorkspaceInvitation invitation = invitationRepository.saveAndFlush(new WorkspaceInvitation(
+				workspace,
+				invitee,
+				userRepository.findById(userId).orElseThrow(),
+				tokenHash,
+				expiresAt));
+
+		addWorkspaceMemberRequest(workspace.getId(), validToken, invitee.getEmail())
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value(
+						"A pending invitation already exists for this user in this workspace."));
+
+		assertFalse(membershipRepository.existsByWorkspace_IdAndUser_Id(workspace.getId(), invitee.getId()));
+		WorkspaceInvitation persisted = invitationRepository.findById(invitation.getId()).orElseThrow();
+		assertEquals(WorkspaceInvitationStatus.PENDING, persisted.getStatus());
+		assertEquals(expiresAt, persisted.getExpiresAt());
+		assertEquals(tokenHash, persisted.getTokenHash());
+	}
+
+	@Test
+	void expiredPendingInvitationDoesNotBlockDirectMemberAddition() throws Exception {
+		Workspace workspace = workspaceService.createWorkspace("Member Add", userId);
+		User invitee = createUser("Previously Invited User");
+		Instant expiresAt = Instant.now().minus(1, ChronoUnit.SECONDS);
+		WorkspaceInvitation invitation = invitationRepository.saveAndFlush(new WorkspaceInvitation(
+				workspace,
+				invitee,
+				userRepository.findById(userId).orElseThrow(),
+				"expired-token-hash-" + UUID.randomUUID(),
+				expiresAt));
+
+		addWorkspaceMemberRequest(workspace.getId(), validToken, invitee.getEmail())
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.role").value(WorkspaceRole.MEMBER.name()));
+
+		assertTrue(membershipRepository.existsByWorkspace_IdAndUser_Id(workspace.getId(), invitee.getId()));
+		assertEquals(
+				WorkspaceInvitationStatus.PENDING,
+				invitationRepository.findById(invitation.getId()).orElseThrow().getStatus());
 	}
 
 	@Test
